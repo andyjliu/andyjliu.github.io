@@ -50,7 +50,7 @@
             const bookAuthor = "Charles Margrave Taylor";
 
             const previousBookTitlesRaw = ["Sources of the Self: The Making of the Modern Identity","A Theory of Justice","Accelerando"] || [];
-            const hasLastfm = true;
+            const hasListening = true;
             
             const previousArtists = ["horsegiirL","Ninajirachi","Vince Staples"] || [];
             const artistName = "Ninajirachi";
@@ -79,7 +79,7 @@
             }
 
             let $artist = null;
-            if (hasLastfm && artistName) {
+            if (hasListening && artistName) {
               const artistLines = dedupePreservingOrder(previousArtists).filter(function (a) {
                 return a !== artistName;
               });
