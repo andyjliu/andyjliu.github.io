@@ -42,10 +42,10 @@ layout: default
 
     <!-- Currently Reading and Listening - inline with last paragraph -->
     {% assign reading_data = site.data.goodreads_reading %}
-    {% assign lastfm_data = site.data.lastfm %}
-    {% assign has_lastfm = false %}
-    {% if lastfm_data and lastfm_data.artist %}
-      {% assign has_lastfm = true %}
+    {% assign listening_data = site.data.listening %}
+    {% assign has_listening = false %}
+    {% if listening_data and listening_data.artist %}
+      {% assign has_listening = true %}
     {% endif %}
     {% if reading_data and (reading_data.current_book or reading_data.last_read_book) %}
       {% assign reading_lead = ' I am currently reading ' %}
@@ -99,10 +99,10 @@ layout: default
             const bookAuthor = {% if reading_data.current_book %}{% if reading_data.current_book.author %}{{ reading_data.current_book.author | jsonify }}{% else %}null{% endif %}{% else %}{% if reading_data.last_read_book.author %}{{ reading_data.last_read_book.author | jsonify }}{% else %}null{% endif %}{% endif %};
 
             const previousBookTitlesRaw = {{ reading_data.previous_book_titles | jsonify }} || [];
-            const hasLastfm = {{ has_lastfm | jsonify }};
-            {% if has_lastfm %}
-            const previousArtists = {{ lastfm_data.previous_artists | jsonify }} || [];
-            const artistName = {{ lastfm_data.artist | jsonify }};
+            const hasListening = {{ has_listening | jsonify }};
+            {% if has_listening %}
+            const previousArtists = {{ listening_data.previous_artists | jsonify }} || [];
+            const artistName = {{ listening_data.artist | jsonify }};
             {% else %}
             const previousArtists = [];
             const artistName = null;
@@ -131,7 +131,7 @@ layout: default
             }
 
             let $artist = null;
-            if (hasLastfm && artistName) {
+            if (hasListening && artistName) {
               const artistLines = dedupePreservingOrder(previousArtists).filter(function (a) {
                 return a !== artistName;
               });

@@ -11,4 +11,4 @@ _sass/font-awesome/*.scss
 _sass/tabler-icons/*.scss
 _scripts/search.liquid.js
 _data/goodreads-reading.json
-_data/lastfm.yml
+_data/listening.yml
