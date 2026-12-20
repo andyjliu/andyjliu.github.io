@@ -1,8 +1,10 @@
-name: Deploy after Goodreads update
+name: Deploy after data update
 
+# Pushes made with GITHUB_TOKEN don't trigger deploy.yml, so the scheduled data
+# updates need an explicit deployment.
 on:
   workflow_run:
-    workflows: ["Update Goodreads Reading"]
+    workflows: ["Update Goodreads Reading", "Update ListenBrainz Top Artist"]
     types: [completed]
 
 permissions:
@@ -11,37 +13,33 @@ permissions:
 
 jobs:
   deploy-if-data-changed:
-    # Only run if the Goodreads workflow succeeded and actually made changes
+    # Only run if the update workflow succeeded and actually made changes
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v4
         with:
-          # Fetch the latest changes including the Goodreads update
+          # Fetch the latest changes including the data update
+          ref: main
           fetch-depth: 0
 
-      - name: Check if Goodreads data was updated
+      - name: Check if data was updated
         id: check_changes
+        env:
+          # The commit the update workflow started from, before its own commit
+          BASE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          # Get the latest commit from the Goodreads workflow
-          latest_commit=$(git log --oneline -1 --author="GitHub Action" --grep="Update Goodreads reading data" --format="%H")
-          if [[ -n "$latest_commit" ]]; then
-            # Check if the commit modified the Goodreads data file
-            if git diff --name-only $latest_commit~1 $latest_commit | grep -q "_data/goodreads-reading.json"; then
-              echo "goodreads_updated=true" >> $GITHUB_OUTPUT
-              echo "✅ Goodreads data was updated in commit $latest_commit"
-            else
-              echo "goodreads_updated=false" >> $GITHUB_OUTPUT
-              echo "ℹ️ No Goodreads data changes found"
-            fi
+          if git diff --quiet "$BASE_SHA" HEAD -- _data/goodreads-reading.json _data/listening.yml; then
+            echo "data_updated=false" >> $GITHUB_OUTPUT
+            echo "ℹ️ No data changes found since $BASE_SHA"
           else
-            echo "goodreads_updated=false" >> $GITHUB_OUTPUT
-            echo "ℹ️ No recent Goodreads update commits found"
+            echo "data_updated=true" >> $GITHUB_OUTPUT
+            echo "✅ Data was updated since $BASE_SHA"
           fi
 
       - name: Trigger deployment
-        if: steps.check_changes.outputs.goodreads_updated == 'true'
+        if: steps.check_changes.outputs.data_updated == 'true'
         uses: actions/github-script@v7
         with:
           script: |
@@ -54,6 +52,6 @@ jobs:
             console.log('✅ Deployment workflow triggered successfully');
 
       - name: Skip deployment
-        if: steps.check_changes.outputs.goodreads_updated != 'true'
+        if: steps.check_changes.outputs.data_updated != 'true'
         run: |
-          echo "⏭️ Skipping deployment - no Goodreads data changes detected"
+          echo "⏭️ Skipping deployment - no data changes detected"
