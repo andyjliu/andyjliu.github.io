@@ -31,7 +31,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          gem install httparty nokogiri json
+          gem install nokogiri
 
       - name: Fetch and update Goodreads reading data
         env:

@@ -1,15 +1,21 @@
 {
-  "current_book": null,
-  "last_read_book": {
+  "current_book": {
     "title": "Sources of the Self: The Making of the Modern Identity",
     "author": "Charles Margrave Taylor",
     "url": "https://www.goodreads.com/book/show/37858",
     "book_id": "37858"
   },
+  "last_read_book": {
+    "title": "Unsong",
+    "author": "Scott Alexander",
+    "url": "https://www.goodreads.com/book/show/28589297",
+    "book_id": "28589297"
+  },
   "previous_book_titles": [
-    "Sources of the Self: The Making of the Modern Identity",
+    "Unsong",
     "A Theory of Justice",
     "Accelerando"
   ],
-  "last_updated": "2026-12-30T05:48:22Z"
+  "last_seen_read_id": "28589297",
+  "last_updated": "2026-12-30T06:02:45Z"
 }

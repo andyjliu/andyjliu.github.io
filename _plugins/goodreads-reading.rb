@@ -1,10 +1,13 @@
-require 'feedjira'
-require 'httparty'
 require 'jekyll'
-require 'nokogiri'
 require 'json'
 
 module GoodreadsReading
+  # Exposes _data/goodreads-reading.json as site.data['goodreads_reading'].
+  #
+  # The file is the only source: it is refreshed daily by
+  # .github/scripts/update-goodreads-reading.rb, which also tracks reading history
+  # that can't be re-derived from Goodreads at build time. A null `current_book`
+  # means nothing is on the currently-reading shelf, not that the data is missing.
   class GoodreadsReadingGenerator < Jekyll::Generator
     safe true
     priority :low
@@ -13,91 +16,23 @@ module GoodreadsReading
       # Check if goodreads_reading is enabled
       return unless site.config['goodreads_reading'] && site.config['goodreads_reading']['enabled']
 
-      user_id = site.config['goodreads_reading']['user_id']
-      return unless user_id
-
-      current_book = nil
-      last_read_book = nil
-      previous_book_titles = []
-
-      # Try to read from cached JSON file first
+      data = {}
       data_file = File.join(site.source, '_data', 'goodreads-reading.json')
       if File.exist?(data_file)
         begin
           data = JSON.parse(File.read(data_file))
-          current_book = data['current_book']
-          last_read_book = data['last_read_book']
-          previous_book_titles = data['previous_book_titles'] || []
           Jekyll.logger.info 'Goodreads Reading:', 'Loaded from cache file'
         rescue => e
-          Jekyll.logger.warn 'Goodreads Reading:', "Failed to read cache file: #{e.message}. Fetching live..."
+          Jekyll.logger.warn 'Goodreads Reading:', "Failed to read cache file: #{e.message}"
         end
-      end
-
-      # If cache file doesn't exist or parsing failed, fetch live.
-      #
-      # Important: we intentionally do NOT derive `last_read_book` from the "read"
-      # shelf RSS feed, because Goodreads can reorder that feed when an old review
-      # is edited. Instead, `last_read_book` is tracked locally by the updater
-      # workflow (derived from the previously-current book).
-      if current_book.nil?
-        currently_reading_url = "https://www.goodreads.com/review/list_rss/#{user_id}?shelf=currently-reading"
-        begin
-          xml = HTTParty.get(currently_reading_url, timeout: 10).body
-          if xml && !xml.strip.empty?
-            current_book = extract_first_book_from_xml(xml)
-          end
-        rescue => e
-          Jekyll.logger.warn 'Goodreads Reading:', "Failed to fetch currently-reading shelf: #{e.message}"
-        end
+      else
+        Jekyll.logger.warn 'Goodreads Reading:', "#{data_file} not found"
       end
 
       site.data['goodreads_reading'] = {
-        'current_book' => current_book,
-        'last_read_book' => last_read_book,
-        'previous_book_titles' => previous_book_titles
-      }
-    end
-
-    private
-
-    def clean_title(title)
-      title.gsub(/\s*\([^)]+\)\s*$/, '').strip
-    end
-
-    def extract_first_book_from_xml(xml)
-      doc = Nokogiri::XML(xml) do |config|
-        config.nonet.noblanks
-      end
-
-      first_item = doc.xpath('//item').first
-      return nil unless first_item
-
-      title_node = first_item.xpath('title').first
-      raw_title = title_node ? title_node.text.strip : ''
-      title = clean_title(raw_title)
-
-      author_node = first_item.xpath('author_name').first
-      author = author_node ? author_node.text.strip : ''
-
-      book_id_node = first_item.xpath('book_id').first
-      book_id = book_id_node ? book_id_node.text.strip : nil
-
-      book_url = if book_id && !book_id.empty?
-        "https://www.goodreads.com/book/show/#{book_id}"
-      else
-        link_node = first_item.xpath('link').first
-        link = link_node ? link_node.text.strip : ''
-        link
-      end
-
-      return nil if title.empty?
-
-      {
-        'title' => title,
-        'author' => author,
-        'url' => book_url,
-        'book_id' => book_id
+        'current_book' => data['current_book'],
+        'last_read_book' => data['last_read_book'],
+        'previous_book_titles' => data['previous_book_titles'] || []
       }
     end
   end
